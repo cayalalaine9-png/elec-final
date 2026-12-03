@@ -1,0 +1,67 @@
+{% load static %}
+<div class="receipt-overlay">
+    <div class="receipt-wrap">
+        <div class="receipt">
+            <div class="r-center">
+                <img class="r-logo" src="{% static 'pos/img/ctu-logo.png' %}" alt="CTU logo" onerror="this.remove()">
+                <strong class="r-title">{{ store_name }}</strong><br>
+                {{ store_owner }}<br>
+                <small>Fictional classroom store<br>No payments processed</small>
+            </div>
+
+            <hr class="r-line">
+            <div class="r-center r-heading">SALES INVOICE</div>
+            <div class="r-row"><span>Date</span><span>{{ receipt.completed_at|date:"M d, Y h:i A" }}</span></div>
+            <div class="r-row"><span>Transaction</span><span>{{ receipt.transaction_id }}</span></div>
+            <div class="r-row"><span>Customer</span><span>{{ receipt.customer.name }}</span></div>
+
+            <hr class="r-line">
+            <div class="r-head"><span>QTY</span><span>ITEM</span><span>AMOUNT</span></div>
+            {% for item in receipt.cart.items %}
+            <div class="r-item">
+                <span>{{ item.quantity }}</span>
+                <span>{{ item.product.name }}<br><small>@ ₱{{ item.product.price|floatformat:2 }}</small></span>
+                <span>{{ item.subtotal|floatformat:2 }}</span>
+            </div>
+            {% endfor %}
+
+            <hr class="r-line">
+            <div class="r-row"><span>Subtotal</span><span>₱{{ receipt.subtotal|floatformat:2 }}</span></div>
+            <div class="r-row"><span>Discount</span><span>-₱{{ receipt.discount|floatformat:2 }}</span></div>
+            <div class="r-row r-total"><span>TOTAL</span><span>₱{{ receipt.total|floatformat:2 }}</span></div>
+
+            <hr class="r-line">
+            <div class="r-row"><span>Cash received</span><span>₱{{ receipt.amount_paid|floatformat:2 }}</span></div>
+            <div class="r-row"><span>Change</span><span>₱{{ receipt.change|floatformat:2 }}</span></div>
+
+            <hr class="r-line">
+            <div class="r-row"><span>No. of items</span><span>{{ receipt.cart.item_count }}</span></div>
+
+            <hr class="r-line">
+            <div class="r-row"><span>VATable Sales</span><span>₱{{ receipt.vatable_sales|floatformat:2 }}</span></div>
+            <div class="r-row"><span>VAT-Exempt Sale</span><span>₱0.00</span></div>
+            <div class="r-row"><span>VAT Zero-Rated Sale</span><span>₱0.00</span></div>
+            <div class="r-row"><span>Total Sales</span><span>₱{{ receipt.vatable_sales|floatformat:2 }}</span></div>
+            <div class="r-row"><span>VAT (12%)</span><span>₱{{ receipt.vat_amount|floatformat:2 }}</span></div>
+            <div class="r-row r-total"><span>AMOUNT DUE</span><span>₱{{ receipt.total|floatformat:2 }}</span></div>
+
+            <hr class="r-line">
+            <div class="r-center r-heading">THIS IS YOUR OFFICIAL RECEIPT</div>
+            <div class="r-field"><span>Sold to:</span><span class="r-blank"></span></div>
+            <div class="r-field"><span>Address:</span><span class="r-blank"></span></div>
+            <div class="r-field"><span>Signature:</span><span class="r-blank"></span></div>
+
+            <div class="r-barcode">
+                {{ barcode_svg|safe }}
+                <div class="r-barcode-digits">{{ receipt.barcode }}</div>
+            </div>
+
+            <p class="r-thanks">Thank you for shopping at {{ store_name }}!<br>Please come again!</p>
+        </div>
+
+        <div class="receipt-actions">
+            <button type="button" onclick="window.print()">Print receipt</button>
+            <a class="btn-primary btn-light" href="{% url 'catalog' %}">New sale</a>
+        </div>
+    </div>
+</div>

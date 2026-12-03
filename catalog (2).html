@@ -1,0 +1,155 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ store_name }}</title>
+    <link rel="stylesheet" href="{% static 'pos/mart.css' %}">
+</head>
+<body>
+    {% static 'pos/img/' as img_base %}
+
+    <header class="topbar">
+        <img class="logo" src="{{ img_base }}ctu-logo.png" alt="CTU logo" onerror="this.style.display='none'">
+        <div>
+            <h1>{{ store_name }}</h1>
+            <p>A small checkout simulator built with Python OOP and Django</p>
+        </div>
+        <a class="nav-link" href="{% url 'sales' %}">Sales history</a>
+    </header>
+
+    <main class="layout">
+        <section>
+            <div class="section-head">
+                <h2>Pick a product</h2>
+                <span>{{ products|length }} products</span>
+            </div>
+
+            {% for message in messages %}
+                <p class="message {{ message.tags }}">{{ message }}</p>
+            {% endfor %}
+
+            <form class="scan-form" method="post" action="{% url 'scan_barcode' %}">
+                {% csrf_token %}
+                <input type="text" name="barcode" placeholder="Scan or type a barcode, then press Enter" autocomplete="off" inputmode="numeric" autofocus>
+                <button type="submit" class="secondary">Scan</button>
+            </form>
+
+            <div class="toolbar">
+                <input id="search" type="search" placeholder="Search products..." autocomplete="off">
+                <div class="chips">
+                    <button type="button" class="chip active" data-category="all">All</button>
+                    {% for category in categories %}
+                    <button type="button" class="chip" data-category="{{ category }}">{{ category }}</button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="grid">
+                {% for product in products %}
+                <article class="card" data-name="{{ product.name|lower }}" data-category="{{ product.category }}">
+                    <div class="photo">
+                        <span class="placeholder">{{ product.name|slice:":1" }}</span>
+                        <img src="{{ img_base }}{{ product.image }}" alt="{{ product.name }}" onerror="this.remove()">
+                    </div>
+                    <div class="info">
+                        <div>
+                            <span class="category">{{ product.category }}</span>
+                            <h3>{{ product.name }}</h3>
+                            <span class="barcode-text">{{ product.barcode }}</span>
+                        </div>
+                        <div class="buy">
+                            <div class="price-box">
+                                <span class="price">₱{{ product.price|floatformat:2 }}</span>
+                                {% if not product.in_stock %}
+                                <span class="stock out">Out of stock</span>
+                                {% elif product.is_low_stock %}
+                                <span class="stock low">Only {{ product.stock }} left</span>
+                                {% else %}
+                                <span class="stock">{{ product.stock }} in stock</span>
+                                {% endif %}
+                            </div>
+                            {% if product.in_stock %}
+                            <form class="add-form" method="post" action="{% url 'add_to_cart' %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="product" value="{{ forloop.counter0 }}">
+                                <input type="number" name="quantity" value="1">
+                                <button type="submit">+ Add</button>
+                            </form>
+                            {% else %}
+                            <button type="button" disabled>Sold out</button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            <p id="no-results" class="empty" hidden>No products match your search.</p>
+        </section>
+
+        <aside class="order">
+            <div class="order-head">
+                <h2>Current order</h2>
+                {% if lines %}
+                <a href="{% url 'clear_cart' %}">Reset</a>
+                {% endif %}
+            </div>
+
+            {% if lines %}
+            <ul class="lines">
+                {% for line in lines %}
+                <li>
+                    <div class="line-top">
+                        <strong>{{ line.item.product.name }}</strong>
+                        <span>₱{{ line.item.subtotal|floatformat:2 }}</span>
+                    </div>
+                    <form class="update-form" method="post" action="{% url 'update_item' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="product" value="{{ line.index }}">
+                        <label>Qty</label>
+                        <input type="number" name="quantity" value="{{ line.item.quantity }}">
+                        <button type="submit" class="small">Update</button>
+                        <small>Set 0 to remove</small>
+                    </form>
+                </li>
+                {% endfor %}
+            </ul>
+
+            <form class="customer-form" method="post" action="{% url 'set_customer' %}">
+                {% csrf_token %}
+                <label for="cname">Customer name</label>
+                <input id="cname" type="text" name="name" value="{{ customer_name }}" placeholder="Guest">
+                <label for="ctype">Customer discount</label>
+                <select id="ctype" name="customer_type">
+                    <option value="regular" {% if customer_type != "discount" %}selected{% endif %}>Regular (no discount)</option>
+                    <option value="discount" {% if customer_type == "discount" %}selected{% endif %}>Discount ({{ discount_percent }}% off)</option>
+                </select>
+                <button type="submit" class="secondary">Apply</button>
+            </form>
+
+            <dl class="breakdown">
+                <div><dt>Subtotal</dt><dd>₱{{ checkout.subtotal|floatformat:2 }}</dd></div>
+                <div><dt>Customer discount</dt><dd>−₱{{ checkout.discount|floatformat:2 }}</dd></div>
+                <div class="grand"><dt>Total</dt><dd>₱{{ checkout.total|floatformat:2 }}</dd></div>
+            </dl>
+
+            <form class="pay-form" method="post" action="{% url 'checkout' %}">
+                {% csrf_token %}
+                <label for="cash">Cash received (₱)</label>
+                <input id="cash" type="text" name="payment" placeholder="0.00" autocomplete="off">
+                <button type="submit">Complete sale</button>
+            </form>
+            {% else %}
+            <p class="empty">No items yet. Add a product to start an order.</p>
+            {% endif %}
+        </aside>
+    </main>
+
+    <p class="fine-print">Fictional classroom store. No payments processed.</p>
+    {% if receipt %}
+        {% include "pos/_receipt.html" %}
+    {% endif %}
+    <script src="{% static 'pos/search.js' %}"></script>
+</body>
+</html>

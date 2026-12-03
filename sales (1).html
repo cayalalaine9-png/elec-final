@@ -1,0 +1,65 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sales history - {{ store_name }}</title>
+    <link rel="stylesheet" href="{% static 'pos/mart.css' %}">
+</head>
+<body>
+    {% static 'pos/img/' as img_base %}
+
+    <header class="topbar">
+        <img class="logo" src="{{ img_base }}ctu-logo.png" alt="CTU logo" onerror="this.style.display='none'">
+        <div>
+            <h1>{{ store_name }}</h1>
+            <p>Sales history</p>
+        </div>
+        <a class="nav-link" href="{% url 'catalog' %}">Back to store</a>
+    </header>
+
+    <main class="history">
+        <div class="section-head">
+            <h2>Completed sales</h2>
+            <span>This session only</span>
+        </div>
+
+        <div class="summary">
+            <div class="stat"><span>Sales completed</span><strong>{{ count }}</strong></div>
+            <div class="stat"><span>Total revenue</span><strong>₱{{ revenue|floatformat:2 }}</strong></div>
+        </div>
+
+        {% if sales %}
+        <div class="table-wrap">
+            <table>
+                <tr>
+                    <th>Transaction</th>
+                    <th>Date and time</th>
+                    <th>Customer</th>
+                    <th class="num">Line items</th>
+                    <th class="num">Total</th>
+                    <th class="num">Paid</th>
+                    <th class="num">Change</th>
+                </tr>
+                {% for sale in sales %}
+                <tr>
+                    <td>{{ sale.transaction_id }}</td>
+                    <td>{{ sale.completed_at|date:"M d, Y h:i A" }}</td>
+                    <td>{{ sale.customer.name }}</td>
+                    <td class="num">{{ sale.cart.items|length }}</td>
+                    <td class="num">₱{{ sale.total|floatformat:2 }}</td>
+                    <td class="num">₱{{ sale.amount_paid|floatformat:2 }}</td>
+                    <td class="num">₱{{ sale.change|floatformat:2 }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+        {% else %}
+        <p class="empty">No sales yet. Complete a sale in the store and it will appear here.</p>
+        {% endif %}
+    </main>
+
+    <p class="fine-print">Sales history is kept in memory and clears when the server restarts.</p>
+</body>
+</html>
